@@ -1,0 +1,16 @@
+{
+  "name": "flip-weather-desktop",
+  "version": "1.0.0",
+  "description": "Frameless flip-clock weather widget for the desktop (Electron)",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "web": "http-server src/renderer -p 3000 -o -c-1",
+    "dev": "electron . --dev"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "http-server": "^14.1.1"
+  }
+}

@@ -1,0 +1,343 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Layout follows the downloaded widget art (assets/htc/Images/bg.png, 640×372).
+   --u is one pixel of that art, so every size below is "art pixels × --u".
+   ───────────────────────────────────────────────────────────────────────────── */
+:root { --w: 360px; --u: calc(var(--w) / 640); --art: url("../../assets/htc/Images/bg.png"); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  background: transparent;
+  overflow: hidden;
+  font-family: "Roboto", "Helvetica Neue", -apple-system, sans-serif;
+  color: #fff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body { padding: 12px; }
+
+#panel {
+  position: relative;
+  width: var(--w);
+  -webkit-app-region: drag; /* drag the whole widget to move it */
+  cursor: grab;
+}
+
+/* 1. Clock background (dark panel with the two card slots) */
+.clock-bg {
+  position: absolute; left: 0; top: 0;
+  width: calc(var(--u) * 640); height: calc(var(--u) * 372);
+  background: var(--art) 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,.4));
+}
+
+/* 2. Flip cards: each half shows its slice of the card art, with digit images on top */
+.card {
+  position: absolute; top: calc(var(--u) * 5);
+  width: calc(var(--u) * 228);
+  height: calc(var(--u) * 250);
+  perspective: calc(var(--u) * 900);
+}
+#hours   { left: calc(var(--u) * 67);  --cx: 67; }
+#minutes { left: calc(var(--u) * 347); --cx: 347; }
+
+.half, .flap {
+  position: absolute; left: 0; width: 100%; height: 50%;
+  overflow: hidden;
+  background: var(--art) no-repeat;
+  background-size: calc(var(--u) * 640) calc(var(--u) * 372);
+  backface-visibility: hidden;
+}
+.half.top, .flap.top {
+  top: 0; transform-origin: 50% 100%;
+  background-position: calc(var(--u) * var(--cx) * -1) calc(var(--u) * -5);
+}
+.half.bottom, .flap.bottom {
+  top: 50%; transform-origin: 50% 0%;
+  background-position: calc(var(--u) * var(--cx) * -1) calc(var(--u) * -130);
+}
+.digits {
+  position: absolute; left: 0; width: 100%;
+  height: calc(var(--u) * 250);
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--u) * 170); font-weight: 500; color: #2a2a2a; /* text fallback */
+}
+.digits img { width: calc(var(--u) * 98); height: calc(var(--u) * 160); display: block; }
+.bottom .digits { top: calc(var(--u) * -125); }
+.flap.top { box-shadow: inset 0 -2px 4px rgba(0,0,0,.15); }
+.meridiem {
+  position: absolute; left: calc(var(--u) * 14); bottom: calc(var(--u) * 14); z-index: 6;
+  width: calc(var(--u) * 50); height: calc(var(--u) * 30);
+  background: no-repeat center / contain;
+}
+.meridiem.am { background-image: url("../../assets/htc/Images/am.png"); }
+.meridiem.pm { background-image: url("../../assets/htc/Images/pm.png"); }
+
+.flap { z-index: 4; visibility: hidden; will-change: transform; transform: translateZ(0); }
+.card.flipping .flap { visibility: visible; }
+/* The old top half folds down, then the new bottom half drops and settles with a small bounce. */
+.card.flipping .flap.top    { animation: fold-top 0.28s cubic-bezier(.55,.05,.9,.5) forwards; }
+.card.flipping .flap.bottom { animation: fold-bottom 0.42s 0.27s cubic-bezier(.2,1.35,.45,1) both; }
+@keyframes fold-top    { from { transform: perspective(900px) rotateX(0deg); }  to { transform: perspective(900px) rotateX(-90deg); } }
+@keyframes fold-bottom { from { transform: perspective(900px) rotateX(90deg); } to { transform: perspective(900px) rotateX(0deg); } }
+/* Light and shadow while a half turns */
+.flap::after, .half.bottom::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+}
+.flap.top::after { background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.35)); }
+.flap.bottom::after { background: linear-gradient(to bottom, rgba(0,0,0,.4), rgba(0,0,0,0)); }
+.half.bottom::after { background: rgba(0,0,0,.28); }
+.card.flipping .flap.top::after    { animation: shade-in 0.28s ease-in forwards; }
+.card.flipping .flap.bottom::after { animation: shade-out 0.42s 0.27s ease-out both; }
+.card.flipping .half.bottom::after { animation: shade-out 0.5s 0.05s ease-out both; }
+@keyframes shade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* 3. City / condition (left) and date / temperature (right) in the dark strip */
+.info {
+  position: absolute; width: calc(var(--u) * 230);
+  top: calc(var(--u) * 266);
+  height: calc(var(--u) * 100);
+  display: flex; flex-direction: column; justify-content: center;
+  text-shadow: 0 1px 3px rgba(0,0,0,.6);
+  white-space: nowrap;
+  z-index: 3;
+}
+.info.left { left: calc(var(--u) * 42); }
+.info.right { right: calc(var(--u) * 40); align-items: flex-end; }
+.big { font-size: calc(var(--u) * 30); font-weight: 500; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.small { font-size: calc(var(--u) * 24); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; opacity: .92; }
+.date { font-size: calc(var(--u) * 26); font-weight: 300; }
+.temp { font-size: calc(var(--u) * 58); font-weight: 300; line-height: 1; }
+
+/* 4. Big weather icon over the bottom of the cards */
+.wx-icon {
+  position: absolute;
+  width: calc(var(--u) * 230); height: calc(var(--u) * 217);
+  left: calc(var(--u) * 187);
+  top: calc(var(--u) * 150);
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,.35));
+  pointer-events: none;
+  z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+}
+.wx-icon > * { width: 100%; height: 100%; object-fit: contain; display: block;
+  will-change: transform; animation: float 7s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -2.5%, 0) scale(1.015); } }
+
+/* 5. Panels under the clock (all forecast / sun / air styles live here).
+      Like the original HTC widget: separate smoky glass panels under the clock, the same width as
+      the clock's dark panel. Sizes are in art pixels (--u), so they follow Small/Medium/Large.
+      At Medium (--u = 0.5625 px): gaps ≈ 12 px, forecast ≈ 70 px tall, icons ≈ 50 px,
+      high/low ≈ 12 px, day names ≈ 11 px; sun & air strip ≈ 45 px tall.
+      If you change these heights, change artHeight() in src/main/main.js to match. */
+#panel { height: calc(var(--u) * 621); }                 /* clock + forecast + strip */
+#panel.no-forecast { height: calc(var(--u) * 476); }
+#panel.no-extras { height: calc(var(--u) * 520); }
+#panel.no-forecast.no-extras { height: calc(var(--u) * 372); }
+#panel.no-forecast .forecast, #panel.no-extras .extras { display: none; }
+
+.below {
+  position: absolute;
+  left: calc(var(--u) * 22);
+  width: calc(var(--u) * 598);           /* same width as the clock's dark panel in bg.png */
+  top: calc(var(--u) * 372);
+  display: flex; flex-direction: column;
+  gap: calc(var(--u) * 21);
+  padding-top: calc(var(--u) * 21);      /* gap under the clock panel */
+  font-family: "Helvetica Neue", "Segoe UI", Helvetica, Arial, sans-serif;
+}
+.forecast, .extras {
+  position: relative;
+  border-radius: calc(var(--u) * 11);
+  background: rgba(30, 40, 36, .6);      /* dark grey-green smoky glass */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 6px rgba(0, 0, 0, .3);
+  backdrop-filter: blur(6px);
+  text-shadow: 0 1px 2px rgba(0,0,0,.7);
+}
+.forecast { height: calc(var(--u) * 124); }
+.days {
+  position: absolute; inset: 0;
+  padding: 0 calc(var(--u) * 10);
+  display: flex;
+  perspective: calc(var(--u) * 600);
+}
+.day {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; align-items: center;
+  margin-top: calc(var(--u) * -24);      /* the big icon pokes up over the top edge */
+  -webkit-app-region: no-drag;           /* so the mouse can hover a day */
+  transition: transform .25s ease;
+}
+.day .ic { width: calc(var(--u) * 89); height: calc(var(--u) * 89); flex: none; display: block;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); transition: transform .25s ease; }
+.day .ic > * { width: 100%; height: 100%; object-fit: contain; display: block; }
+.day .hl { margin-top: calc(var(--u) * -2); font-size: calc(var(--u) * 21); font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.day .lbl { font-size: calc(var(--u) * 19.5); line-height: 1.2; opacity: .85;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.empty { width: 100%; align-self: center; text-align: center; font-size: calc(var(--u) * 21); opacity: .85; }
+
+/* Day animations (menu: "Animate forecast days"). Only transforms and opacity, so they stay smooth. */
+.days.rise .day  { animation: day-rise .5s cubic-bezier(.2,.8,.3,1) backwards; animation-delay: calc(var(--i) * 80ms); }
+.days.flip .day  { transform-origin: 50% 0; animation: day-flip .55s cubic-bezier(.3,1.3,.5,1) backwards; animation-delay: calc(var(--i) * 90ms); }
+@keyframes day-rise { from { opacity: 0; transform: translateY(calc(var(--u) * 18)); } }
+@keyframes day-flip { from { opacity: 0; transform: rotateX(-90deg); } 60% { opacity: 1; } }
+.day .ic > * { animation: day-float 4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.8s); }
+@keyframes day-float { 50% { transform: translateY(calc(var(--u) * -3.5)); } }  /* about 2 px at Medium */
+.day:hover { transform: translateY(calc(var(--u) * -4)); }
+.day:hover .ic { transform: scale(1.08); }
+body.still-days .day, body.still-days .day .ic > *, body.still-days .day .ic { animation: none !important; transition: none; }
+body.still-days .day:hover, body.still-days .day:hover .ic { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .day, .day .ic, .day .ic > * { animation: none !important; transition: none !important; }
+  .day:hover, .day:hover .ic { transform: none; }
+}
+
+/* Sun and air strip (menu: "Show sun and air quality"): 4 equal items, icon + value, tiny label under. */
+.extras { height: calc(var(--u) * 80); display: flex; align-items: center; padding: 0 calc(var(--u) * 8); }
+.extras .item { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.extras .item.hidden { display: none; }
+.extras .val { display: flex; align-items: center; gap: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 22); font-weight: 700; white-space: nowrap; line-height: 1.2; }
+.extras .lbl { font-size: calc(var(--u) * 16); opacity: .8; white-space: nowrap; line-height: 1.25;
+  overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.extras .glyph { width: calc(var(--u) * 26); height: calc(var(--u) * 26); flex: none;
+  fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.extras .dot { width: calc(var(--u) * 14); height: calc(var(--u) * 14); border-radius: 50%; flex: none;
+  background: #888; box-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 0 6px currentColor; }
+
+/* 6. Once-a-minute weather pass over the whole widget (see weather-pass.js) */
+.fx-pass {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 10;
+  opacity: 0; transition: opacity .7s ease;
+}
+.fx-pass.on { opacity: .85; }
+.fx-pass.fading { transition-duration: 1.4s; opacity: 0; }
+.fx-pass { will-change: opacity; }
+.fx-pass img, .fx-pass div { position: absolute; display: block; will-change: transform, opacity; }
+
+/* City search overlay */
+#search {
+  position: absolute; left: 12px; top: 12px; width: var(--w);
+  max-height: calc(100% - 24px);
+  padding: 12px; border-radius: 12px; z-index: 50;
+  background: rgba(18,22,28,.92); border: 1px solid rgba(255,255,255,.2);
+  box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  backdrop-filter: blur(12px);
+  display: flex; flex-flow: row wrap; align-content: flex-start; gap: 8px;
+  -webkit-app-region: no-drag; /* clicks and typing must reach the box, not move the window */
+  cursor: default;
+  animation: pop .18s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+#search * { -webkit-app-region: no-drag; }
+#search.hidden { display: none; }
+#search input {
+  padding: 8px 10px; border-radius: 6px; border: 1px solid #555;
+  background: #222; color: #fff; font-size: 14px; outline: none;
+}
+#results { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+#results button, #search-close {
+  text-align: left; padding: 6px 8px; border: 0; border-radius: 5px;
+  background: transparent; color: #fff; font-size: 13px; cursor: pointer;
+}
+#results button:hover { background: rgba(255,255,255,.12); }
+/* Cancel sits next to the search box, so results appearing below never move it under your pointer. */
+#search input { flex: 1; min-width: 0; order: 1; }
+#search-close { order: 2; }
+#results { order: 3; flex-basis: 100%; max-height: calc(100% - 50px); }
+#search-close {
+  align-self: stretch; text-align: center; padding: 6px 16px;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
+}
+#search-close:hover { background: rgba(255,255,255,.24); }
+#search input:focus { border-color: #6aa9ff; }
+#results .msg { font-size: 12px; opacity: .7; padding: 4px 8px; }
+
+/* Developer mode: solid black behind the widget so it's easy to see while working on it */
+body.dev { background: #000; min-height: 100vh; }
+.test-label {
+  position: absolute; left: 50%; top: calc(var(--u) * 8); transform: translateX(-50%); z-index: 20;
+  padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
+  background: rgba(0,0,0,.75); color: #ffd54a; border: 1px solid rgba(255,213,74,.5);
+  pointer-events: none; white-space: nowrap;
+}
+.test-label.hidden { display: none; }
+
+/* Developer tool bar under the widget (only in developer mode) */
+.devbar {
+  margin-top: 8px; width: var(--w); height: 32px;
+  display: flex; align-items: center; gap: 6px;
+  -webkit-app-region: no-drag;
+}
+.devbar.hidden { display: none; }
+.devbar * { -webkit-app-region: no-drag; }
+.devbar button, .devbar select {
+  height: 28px; padding: 0 10px; border-radius: 6px; cursor: pointer;
+  background: #1d232b; color: #fff; border: 1px solid #3a4452; font-size: 12px; white-space: nowrap;
+}
+.devbar button:hover, .devbar select:hover { background: #2a323d; }
+.devbar select { flex: 1; min-width: 0; padding: 0 6px; }
+#dev-prev, #dev-next { padding: 0 9px; font-size: 16px; }
+#dev-all { color: #ffd54a; border-color: rgba(255,213,74,.5); }
+/* The air-quality item has the longest label, so it gets a little more room. */
+.extras #x-aqi { flex: 1.45; }
+.extras .pm { font-size: calc(var(--u) * 15); font-weight: 400; opacity: .85; }
+
+/* ── World clocks side panel (world-clocks.js) ─────────────────────────────
+   Same smoky glass as the forecast. 230 art pixels wide, at least as tall as the
+   clock panel and 58 per city row (matches wcArtHeight() in src/main/main.js). */
+#stage { display: flex; align-items: flex-start; } /* the clock art's own empty edge makes the gap */
+body.wc-right #stage { flex-direction: row-reverse; justify-content: flex-end; }
+.world {
+  display: none; flex: none; flex-direction: column;
+  width: calc(var(--u) * 230);
+  min-height: calc(var(--u) * 372);
+  padding: calc(var(--u) * 12) calc(var(--u) * 10);
+  border-radius: calc(var(--u) * 11);
+  background: rgba(30, 40, 36, .6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 6px rgba(0, 0, 0, .3);
+  backdrop-filter: blur(6px);
+  font-family: "Helvetica Neue", "Segoe UI", Helvetica, Arial, sans-serif;
+  text-shadow: 0 1px 2px rgba(0,0,0,.7);
+  -webkit-app-region: drag;
+}
+body.wc-on .world { display: flex; }
+/* Change city box sits over the clock, not over the side panel */
+body.wc-on:not(.wc-right) #search { left: calc(12px + var(--u) * 230); }
+.wc-list { display: flex; flex-direction: column; }
+.wc-row {
+  position: relative; height: calc(var(--u) * 58);
+  display: grid; grid-template-columns: calc(var(--u) * 18) 1fr auto; grid-template-rows: auto auto;
+  align-items: center; column-gap: calc(var(--u) * 4);
+  padding: 0 calc(var(--u) * 6); border-radius: calc(var(--u) * 8);
+  -webkit-app-region: no-drag;
+}
+.wc-row:hover { background: rgba(255,255,255,.07); }
+.wc-dot { grid-row: 1; grid-column: 1; width: calc(var(--u) * 11); height: calc(var(--u) * 11); border-radius: 50%; }
+.wc-dot.day { background: #ffd54a; box-shadow: 0 0 5px rgba(255, 213, 74, .8); }
+.wc-dot.night { background: #8fa8d8; box-shadow: 0 0 4px rgba(143, 168, 216, .6); }
+.wc-name { grid-row: 1; grid-column: 2; font-size: calc(var(--u) * 19); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wc-cc { grid-row: 1; grid-column: 3; font-size: calc(var(--u) * 15); opacity: .7; }
+.wc-time { grid-row: 2; grid-column: 2; font-size: calc(var(--u) * 25); font-weight: 700; white-space: nowrap; display: inline-block; transform-origin: 50% 0; }
+.wc-day { grid-row: 2; grid-column: 1; font-size: calc(var(--u) * 13); font-weight: 700; color: #ffd54a; }
+.wc-diff { grid-row: 2; grid-column: 3; font-size: calc(var(--u) * 15); opacity: .75; white-space: nowrap; }
+.wc-x {
+  position: absolute; right: calc(var(--u) * 2); top: calc(var(--u) * 2);
+  width: calc(var(--u) * 22); height: calc(var(--u) * 22); border-radius: 50%;
+  border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: calc(var(--u) * 17); line-height: 1;
+  cursor: pointer; opacity: 0; transition: opacity .15s;
+}
+.wc-row:hover .wc-x { opacity: 1; }
+.wc-row:hover .wc-cc { visibility: hidden; }
+.wc-time.tick { animation: wc-tick .45s cubic-bezier(.3,1.3,.5,1); }
+@keyframes wc-tick { from { transform: rotateX(-90deg); opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .wc-time.tick { animation: none; } }
+.wc-add {
+  margin-top: calc(var(--u) * 12); align-self: center;
+  width: calc(var(--u) * 38); height: calc(var(--u) * 38); border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff;
+  font-size: calc(var(--u) * 26); line-height: 1; cursor: pointer; -webkit-app-region: no-drag;
+}
+.wc-add:hover { background: rgba(255,255,255,.2); }
+.wc-add.hidden { display: none; }

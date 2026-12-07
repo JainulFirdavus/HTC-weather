@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+dist/
+out/
+
+# Art from the downloaded HTC Weather Widget Reborn: no licence, keep it out of any repo you publish
+assets/htc/
+# Your own drop-in weather pictures (assets/weather/*.webp|gif|png) stay on your machine
+assets/weather/*
+!assets/weather/.gitkeep
+
+# Screenshots (they show the HTC art)
+preview*.png
+
+# Settings, logs, system files, secrets
+settings.json
+*.log
+.DS_Store
+.env
+.env.*
