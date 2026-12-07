@@ -15,7 +15,7 @@ const DEFAULTS = {
   use24h: false,
   showForecast: true,
   showExtras: true,   // sunrise / sunset / haze / air quality strip
-  animateDays: true,  // little animations on the forecast days
+  animateDays: true,  // small animations (forecast days, world clocks); menu: "Animations"
   alwaysOnTop: false,
   size: 'medium', // small | medium | large
   minuteFx: true, // play the weather animation across the widget every minute
@@ -32,7 +32,7 @@ const WORLD_SEED = [
   { name: 'New York', country: 'US', timezone: 'America/New_York' },
   { name: 'Tokyo', country: 'JP', timezone: 'Asia/Tokyo' },
 ];
-const WORLD_MAX = 6;
+const WORLD_MAX = 3; // the side panel shows at most 3 world clocks
 
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 let settings = { ...DEFAULTS };
@@ -46,6 +46,7 @@ function loadSettings() {
   }
   // Developer mode (black background, test tools): on when run from source (npm start / npm run dev)
   // unless you switched it off; "npm run dev" always turns it on; a packaged app starts see-through.
+  if (Array.isArray(settings.worldCities)) settings.worldCities = settings.worldCities.slice(0, WORLD_MAX);
   if (process.argv.includes('--dev')) settings.devMode = true;
   else if (typeof settings.devMode !== 'boolean') settings.devMode = !app.isPackaged;
 }
@@ -62,11 +63,11 @@ function saveSettings() {
 // Height follows the panel's aspect ratio (same as the Flutter version).
 // Matches the downloaded widget art: clock 640×372, forecast panel adds 125 (in art pixels).
 // Height of the widget in art pixels (see style.css): clock 372, then each panel below adds a gap + its height.
-// forecast: 21 gap + 124 panel, sun & air strip: 21 gap + 80 strip, plus 3 for the shadow.
+// forecast: 21 gap + 132 panel, sun & air strip: 21 gap + 80 strip, plus 3 for the shadow.
 // Developer mode adds a 44 px tool bar under the widget.
 function artHeight() {
   let h = 372;
-  if (settings.showForecast) h += 21 + 124;
+  if (settings.showForecast) h += 21 + 132;
   if (settings.showExtras !== false) h += 21 + 80;
   return h === 372 ? h : h + 3;
 }
@@ -217,11 +218,11 @@ ipcMain.on('show-menu', () => {
       click: (i) => update({ use24h: i.checked }) },
     { label: 'Show 5-day forecast', type: 'checkbox', checked: settings.showForecast,
       click: (i) => update({ showForecast: i.checked }) },
-    { label: 'Animate forecast days', type: 'checkbox', checked: settings.animateDays !== false,
+    { label: 'Animations', type: 'checkbox', checked: settings.animateDays !== false,
       click: (i) => update({ animateDays: i.checked }) },
     { label: 'World clocks', type: 'checkbox', checked: !!settings.worldClocks,
       click: (i) => setWorldClocks(i.checked) },
-    { label: 'Add world clock…', enabled: (settings.worldCities || []).length < WORLD_MAX || !settings.worldClocks,
+    { label: 'Add world clock…', enabled: (settings.worldCities || []).length < WORLD_MAX, // greyed out once 3 cities are set
       click: () => {
         if (!settings.worldClocks) setWorldClocks(true);
         if ((settings.worldCities || []).length >= WORLD_MAX) return;

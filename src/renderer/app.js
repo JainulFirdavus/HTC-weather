@@ -141,12 +141,16 @@ function renderDays(now) {
     const el = document.createElement('div');
     el.className = 'day';
     el.style.setProperty('--i', i);
+    const dayType = WeatherTypes.typeFor({ code: d.code, isDay: true });
     el.innerHTML = `<div class="ic"></div>
+      <div class="tip"></div>
       <div class="hl">${temp(d.high)}/${temp(d.low)}</div>
       <div class="lbl">${dayLabel(d.date, i)}</div>`;
     box.appendChild(el);
     // Daily forecast has only the code, so these use the daytime type for that code.
-    WeatherAssets.show(el.querySelector('.ic'), WeatherTypes.typeFor({ code: d.code, isDay: true }), 'small');
+    WeatherAssets.show(el.querySelector('.ic'), dayType, 'small');
+    // Little label shown above the icon on hover, e.g. "Light Rain · 31°/24°".
+    el.querySelector('.tip').textContent = `${conditionText(dayType, d.code)} · ${temp(d.high)}/${temp(d.low)}`;
   });
   void box.offsetWidth; // restart the CSS animation
   box.classList.add(rolledOver ? 'flip' : 'rise');
