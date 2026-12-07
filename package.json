@@ -6,11 +6,50 @@
   "scripts": {
     "start": "electron .",
     "web": "http-server src/renderer -p 3000 -o -c-1",
-    "dev": "electron . --dev"
+    "dev": "electron . --dev",
+    "dist": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
   },
   "license": "MIT",
   "devDependencies": {
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "http-server": "^14.1.1"
+  },
+  "build": {
+    "appId": "com.flipweather.desktop",
+    "productName": "Flip Weather",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json",
+      "!**/preview*.png",
+      "!**/.DS_Store",
+      "!assets/weather/.gitkeep"
+    ],
+    "mac": {
+      "category": "public.app-category.weather",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "identity": null
+    },
+    "win": {
+      "target": "nsis"
+    }
   }
 }

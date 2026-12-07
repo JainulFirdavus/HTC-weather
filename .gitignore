@@ -2,6 +2,7 @@
 node_modules/
 dist/
 out/
+release/
 
 # Art from the downloaded HTC Weather Widget Reborn: no licence, keep it out of any repo you publish
 assets/htc/
